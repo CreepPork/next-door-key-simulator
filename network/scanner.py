@@ -17,7 +17,12 @@ class Scanner:
             old_kme_list = list(map(lambda x: x['KME_ID'], self.kme_list))
 
             self.kme_list.clear()
+            self.kme_lock.release()
 
+            # Fetch peer status without holding kme_lock. Holding it during
+            # requests.get() deadlocks when both KMEs scan each other: each
+            # scanner blocks the peer's HTTP handler in before_request().
+            fetched: list[dict] = []
             for kme in os.getenv('OTHER_KMES').split(','):
                 try:
                     data = requests.get(
@@ -26,12 +31,15 @@ class Scanner:
                         cert=(os.getenv('KME_CERT'), os.getenv('KME_KEY'))
                     ).json()
 
-                    self.kme_list.append(data)
+                    fetched.append(data)
                 except requests.exceptions.RequestException as exception:
                     print(f'Unable to fetch KME status for {kme}.')
                     print(exception)
                 except requests.exceptions.JSONDecodeError:
                     print(f'KME {kme} did not return a valid JSON response.')
+
+            self.kme_lock.acquire(blocking=True)
+            self.kme_list.extend(fetched)
 
             new_kme_list = set(list(map(lambda x: x['KME_ID'], self.kme_list)) + old_kme_list)
 
