@@ -45,15 +45,15 @@ class External:
         security.ensure_valid_sae_id(request)
 
         if request.method == 'POST':
-            data = request.get_json()
+            data = request.get_json(force=True, silent=True) or {}
 
             # Get data
             number_of_keys = data.get('number', 1)
             key_size = data.get('size', int(os.getenv('DEFAULT_KEY_SIZE')))
         else:
-            # GET request, use default values
-            number_of_keys = 1
-            key_size = int(os.getenv('DEFAULT_KEY_SIZE'))
+            # GET request, read query parameters with fallback to defaults
+            number_of_keys = request.args.get('number', default=1, type=int)
+            key_size = request.args.get('size', default=int(os.getenv('DEFAULT_KEY_SIZE')), type=int)
 
         # Validate data
         if number_of_keys > int(os.getenv('MAX_KEYS_PER_REQUEST')):
@@ -106,7 +106,7 @@ class External:
 
         try:
             if request.method == 'POST':
-                data = request.get_json()
+                data = request.get_json(force=True, silent=True) or {}
 
                 # Get data
                 requested_keys = list(map(lambda x: x['key_ID'], data['key_IDs']))
