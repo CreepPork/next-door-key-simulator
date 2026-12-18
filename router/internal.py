@@ -22,7 +22,7 @@ class Internal:
         }
 
     def do_kme_key_exchange(self, request: flask.Request):
-        data = request.get_json()
+        data = request.get_json(force=True, silent=True) or {}
 
         return self.key_store.append_keys(
             data['master_sae_id'],
@@ -31,7 +31,7 @@ class Internal:
             do_broadcast=False)
 
     def do_remove_kme_key(self, request: flask.Request):
-        data = request.get_json()
+        data = request.get_json(force=True, silent=True) or {}
 
         self.key_store.remove_keys(
             data['master_sae_id'],
